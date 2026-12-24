@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11131b">
+  <meta name="description" content="Локальная консоль задач Codex и OpenCode">
+  <title>Watchdog — задачи агентов</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6" height="6" rx="1"/><rect x="14.5" y="3.5" width="6" height="6" rx="1"/><rect x="3.5" y="14.5" width="6" height="6" rx="1"/><rect x="14.5" y="14.5" width="6" height="6" rx="1"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 8-3 8-3 9h18c0-1-3-1-3-9m-8 12a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-7 4 14 3-7h5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 8v5m0 3v.1"/><circle cx="12" cy="12" r="9"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M5 4v7m0 4v5m7-16v3m0 4v9m7-16v10m0 4v2M2 11h6m1-4h6m1 7h6"/></symbol>
+  </svg>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Watchdog: все задачи">
+        <img src="/icon.svg" width="40" height="40" alt="">
+        <span><strong>Watchdog</strong><small>Панель агентов</small></span>
+      </a>
+      <div class="nav-caption">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+      <nav aria-label="Разделы">
+        <a id="nav-tasks" href="#" aria-current="page"><svg class="icon"><use href="#i-grid"/></svg>Задачи</a>
+        <a id="nav-profiles" href="#profiles"><svg class="icon"><use href="#i-sliders"/></svg>Профили</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <button id="install" class="button subtle" type="button" hidden><svg class="icon"><use href="#i-install"/></svg>Установить приложение</button>
+        <ul id="agent-limits" class="agent-limits" aria-label="Остаток лимитов агентов" hidden></ul>
+        <button id="desktop-notifications" class="button subtle" type="button" aria-pressed="false" hidden><svg class="icon"><use href="#i-bell"/></svg>Системные уведомления</button>
+        <div class="connection"><span id="connection-dot" class="dot"></span><span id="connection">Подключение…</span></div>
+      </div>
+    </aside>
+
+    <main>
+      <p class="banner" id="banner" role="status" hidden></p>
+      <section id="board" aria-labelledby="board-title">
+        <header class="page-header board-header">
+          <div>
+            <p class="eyebrow">ЛОКАЛЬНАЯ КОНСОЛЬ</p>
+            <h1 id="board-title">Задачи</h1>
+            <p class="subtitle">Запускайте агентов и следите за задачами от промпта до выкатки.</p>
+          </div>
+          <button id="new-task" class="button primary" type="button" disabled><svg class="icon"><use href="#i-plus"/></svg>Новая задача</button>
+        </header>
+        <div class="stats">
+          <article class="stat"><span class="stat-icon blue"><svg class="icon"><use href="#i-pulse"/></svg></span><div><span class="stat-label">Агенты работают</span><strong id="active-count">—</strong></div></article>
+          <article class="stat"><span class="stat-icon amber"><svg class="icon"><use href="#i-alert"/></svg></span><div><span class="stat-label">Требуют внимания</span><strong id="attention-count">—</strong></div></article>
+          <article class="stat"><span class="stat-icon violet"><svg class="icon"><use href="#i-grid"/></svg></span><div><span class="stat-label">Всего задач</span><strong id="task-count">—</strong></div></article>
+        </div>
+        <section class="panel" aria-labelledby="list-title">
+          <div class="panel-header">
+            <h2 id="list-title">Журнал задач</h2>
+            <div class="filters">
+              <label class="search"><svg class="icon"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Поиск задач" aria-label="Поиск задач"></label>
+              <select id="stage-filter" aria-label="Фильтр по стадии"><option value="">Все стадии</option></select>
+            </div>
+          </div>
+          <div class="table-wrap" id="table-wrap" hidden>
+            <table><thead><tr><th>Задача</th><th>Агент</th><th>Стадия</th><th>Запуск</th><th>Обновлено</th><th><span class="sr-only">Открыть</span></th></tr></thead><tbody id="tasks"></tbody></table>
+          </div>
+          <div class="empty" id="empty">
+            <span class="empty-icon"><svg class="icon"><use href="#i-terminal"/></svg></span>
+            <h3 id="empty-title">Загружаем задачи…</h3>
+            <p id="empty-text"></p>
+            <button id="empty-new" class="button secondary" type="button" hidden><svg class="icon"><use href="#i-plus"/></svg>Создать задачу</button>
+          </div>
+        </section>
+      </section>
+
+      <section id="detail" hidden aria-labelledby="detail-title">
+        <a class="back" href="#"><svg class="icon"><use href="#i-back"/></svg>Все задачи</a>
+        <header class="page-header detail-header">
+          <div><p class="eyebrow" id="detail-project"></p><h1 id="detail-title">Задача</h1><p class="subtitle" id="detail-model"></p></div>
+          <div class="badges" id="detail-badges"></div>
+        </header>
+        <div id="actions" class="action-bar"></div>
+        <p id="session" class="session" hidden></p>
+        <section id="task-question" class="panel task-question" aria-labelledby="task-question-title" hidden>
+          <div class="panel-header"><h2 id="task-question-title">Агент ждёт ответа</h2></div>
+          <form id="question-form">
+            <div class="fields" id="question-fields"></div>
+            <p id="question-error" class="form-error" role="alert" hidden></p>
+            <div class="dialog-footer"><button type="submit" class="button primary">Отправить ответ</button></div>
+          </form>
+        </section>
+        <section class="panel">
+          <div class="panel-header"><h2>Ход работы</h2><button class="button subtle" id="older" type="button" hidden>Более ранние события</button></div>
+          <ol class="timeline" id="timeline"></ol>
+        </section>
+      </section>
+
+      <section id="profiles" hidden aria-labelledby="profiles-title">
+        <header class="page-header">
+          <div>
+            <p class="eyebrow">РАБОЧИЕ ПРОЦЕССЫ</p>
+            <h1 id="profiles-title">Профили</h1>
+            <p class="subtitle">Настройте стадии, действия и уведомления. Правки применяются к новым задачам.</p>
+          </div>
+          <div class="profile-buttons">
+            <button type="button" class="button secondary" id="profiles-reload" disabled>Загрузить с диска</button>
+            <button type="button" class="button primary" id="profile-add" disabled><svg class="icon"><use href="#i-plus"/></svg>Новый профиль</button>
+          </div>
+        </header>
+        <p id="profiles-file" class="hint profile-file" hidden></p>
+        <div id="profiles-overview">
+          <section class="profile-group" aria-labelledby="default-profile-heading">
+            <h2 id="default-profile-heading">Профиль по умолчанию</h2>
+            <ul id="default-profile-cards" class="profile-cards"></ul>
+          </section>
+          <section class="profile-group" aria-labelledby="user-profiles-heading">
+            <h2 id="user-profiles-heading">Пользовательские профили</h2>
+            <ul id="profiles-cards" class="profile-cards"></ul>
+            <p id="profiles-empty" class="hint" hidden>Пользовательских профилей пока нет.</p>
+          </section>
+        </div>
+        <button type="button" class="button subtle profile-back" id="profile-back" hidden><svg class="icon"><use href="#i-back"/></svg>Все профили</button>
+        <form class="panel profile-form" aria-labelledby="selected-profile-title" hidden>
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">РЕДАКТОР ПРОФИЛЯ</p>
+              <h2 id="selected-profile-title" tabindex="-1"></h2>
+            </div>
+            <div class="profile-tabs" role="tablist" aria-label="Режим редактирования">
+              <button type="button" class="button subtle" id="profile-graph-tab" role="tab" aria-selected="true" aria-controls="profile-graph-panel">Граф</button>
+              <button type="button" class="button subtle" id="profile-json-tab" role="tab" aria-selected="false" aria-controls="profile-json-panel" tabindex="-1">JSON</button>
+            </div>
+          </div>
+          <div class="profile-input">
+            <label for="profile-id">ID профиля</label>
+            <input id="profile-id" name="profileId" placeholder="Например, review" spellcheck="false" autocapitalize="off" autocomplete="off">
+            <p id="default-profile-hint" class="hint" hidden>У профиля по умолчанию фиксированный ID. Этот профиль нельзя удалить.</p>
+          </div>
+          <div id="profile-graph-panel" class="profile-visual" role="tabpanel" aria-labelledby="profile-graph-tab">
+            <div class="profile-settings"></div>
+            <div class="profile-flow-heading">
+              <div>
+                <h3>Стадии и переходы</h3>
+                <p class="hint">Выберите карточку, чтобы настроить стадию и её действия.</p>
+              </div>
+              <button type="button" class="button secondary" id="stage-add"><svg class="icon"><use href="#i-plus"/></svg>Добавить стадию</button>
+            </div>
+            <div class="profile-flow-layout">
+              <div class="profile-flow">
+                <ul class="profile-graph-legend" aria-label="Обозначения графа">
+                  <li><span></span>Переход</li>
+                  <li><span class="prompt"></span>Промпт</li>
+                  <li><span class="initial"></span>Первый запуск: успех</li>
+                  <li hidden><span class="question"></span>Запрос ответа</li>
+                </ul>
+                <div class="profile-graph-scroll">
+                  <div class="profile-graph"></div>
+                </div>
+              </div>
+              <section class="profile-stage-editor" aria-label="Настройки стадии"></section>
+            </div>
+          </div>
+          <div id="profile-json-panel" class="profile-input" role="tabpanel" aria-labelledby="profile-json-tab" hidden>
+            <label for="profiles-json">JSON профиля</label>
+            <p id="profile-json-error" class="form-error" role="status" hidden></p>
+            <div class="profile-json-editor">
+              <pre class="profile-json-highlight" aria-hidden="true"><code id="profiles-highlight"></code></pre>
+              <textarea id="profiles-json" name="profile" aria-describedby="profiles-help profiles-json-error profiles-status" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" readonly></textarea>
+            </div>
+            <p id="profiles-help" class="hint">Укажите название, начальную стадию и описание стадий выбранного профиля.</p>
+          </div>
+          <div class="profile-footer">
+            <button type="button" class="button danger" id="profile-delete" hidden>Удалить профиль</button>
+            <div class="profile-buttons">
+              <button type="button" class="button secondary" id="profiles-validate" disabled>Проверить</button>
+              <button type="submit" class="button primary" id="profiles-save" disabled>Сохранить</button>
+            </div>
+          </div>
+        </form>
+        <p id="profiles-status" class="hint profile-status" role="status"></p>
+      </section>
+
+    </main>
+  </div>
+
+  <dialog id="new-dialog" aria-labelledby="new-title">
+    <form id="new-form">
+      <div class="dialog-header"><div><p class="eyebrow">НОВЫЙ ЗАПУСК</p><h2 id="new-title">Новая задача</h2></div><button class="button icon-button" type="button" data-close aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <div class="fields">
+        <div class="field-grid three">
+          <label>Агент<select name="agent" required autofocus></select></label>
+          <label>Проект<select name="workspaceId" required></select></label>
+          <label>Профиль<select name="profileId" required></select></label>
+        </div>
+        <ul id="new-agent-limits" class="agent-limits task-agent-limits" aria-label="Лимиты выбранного агента" hidden></ul>
+        <div class="field-grid">
+          <label>Модель<select name="model" required></select></label>
+          <label>Effort<select name="effort"></select></label>
+        </div>
+        <p id="catalog-note" class="hint" role="status"></p>
+        <div class="prompt-field">
+          <label>Промпт<textarea name="prompt" rows="5" placeholder="Опишите задачу. Введите @, чтобы добавить скилл." aria-autocomplete="list" aria-controls="skill-suggestions" required></textarea></label>
+          <ul id="skill-suggestions" class="skill-suggestions" role="listbox" aria-label="Скиллы" hidden></ul>
+          <p id="skill-status" class="hint" role="status" hidden></p>
+        </div>
+        <label>Название (необязательно)<input name="title" maxlength="160" placeholder="Подставим название сессии, если агент его задаст"></label>
+      </div>
+      <p id="create-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-footer"><button type="button" class="button secondary" data-close>Отмена</button><button type="submit" class="button primary" id="create-submit">Запустить агента</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="action-dialog" aria-labelledby="action-title">
+    <form id="action-form">
+      <div class="dialog-header"><h2 id="action-title"></h2><button class="button icon-button" type="button" data-close aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <div class="fields"><p id="action-confirm" class="subtitle" hidden></p><label id="action-input" hidden><span></span><textarea rows="5" name="input"></textarea></label></div>
+      <p id="action-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-footer"><button type="button" class="button secondary" data-close>Отмена</button><button type="submit" class="button primary">Подтвердить</button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "workspaces": {
+    "local": { "label": "Текущий проект", "directory": "." }
+  },
+  "profiles": {
+    "default": {
+      "label": "Обычная задача",
+      "initial": "work",
+      "onStart": "work",
+      "onQuestion": "question",
+      "onSuccess": "done",
+      "notifications": {
+        "waiting": "Достигнут лимит модели",
+        "failed": "Агент завершил работу с ошибкой",
+        "interrupted": "Запуск прерван"
+      },
+      "stages": {
+        "work": { "label": "В процессе", "tone": "blue", "actions": [] },
+        "question": { "label": "Требуется действие", "tone": "amber", "notify": "Агент ждёт ответа", "actions": [] },
+        "done": {
+          "label": "Готово",
+          "tone": "green",
+          "actions": [
+            { "id": "continue", "label": "Продолжить", "type": "prompt", "input": "Что сделать дальше?", "prompt": "{input}", "to": "done" }
+          ]
+        }
+      }
+    }
+  }
+}
